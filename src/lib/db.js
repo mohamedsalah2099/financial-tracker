@@ -22,6 +22,13 @@ const API = '/api/db'
 const SAVE_DELAY_MS = 400
 /** savedAt of the db.json this browser last loaded. */
 const VERSION_KEY = 'wedding-finance-db-version'
+/**
+ * Set on a device that opened with no data of its own while the shared database
+ * was empty (e.g. a fresh install of the Android app). Such a device must never
+ * fill the empty database, or its default data would overwrite the real data
+ * on the device that has it.
+ */
+const FRESH_KEY = 'wedding-finance-fresh-device'
 
 // The db.json present at build time (empty if the file doesn't exist).
 const BUNDLED_DB =
@@ -139,17 +146,31 @@ export async function hydrateFromFile() {
     return
   }
 
-  fileAvailable = true
-
   if (res.status === 404) {
-    // First run: seed the file from whatever this browser already has.
+    // Empty database: only a device with its own data may fill it.
+    const hasOwnData = Object.values(TABLES).some((t) => readStorage(t.key) !== undefined)
+    if (!hasOwnData || readStorage(FRESH_KEY)) {
+      // Fresh device: keep working locally and don't save, until a device
+      // with real data has filled the database (then this one loads it).
+      writeStorage(FRESH_KEY, true)
+      return
+    }
+    fileAvailable = true
     await saveNow()
     return
   }
   if (!res.ok) return
 
   const db = await res.json().catch(() => null)
-  if (db && typeof db === 'object') loadIntoStorage(db)
+  if (db && typeof db === 'object') {
+    loadIntoStorage(db)
+    fileAvailable = true
+    try {
+      localStorage.removeItem(FRESH_KEY)
+    } catch {
+      // nothing to clean up
+    }
+  }
 }
 
 /** Save one table: localStorage now, the file shortly after. */
