@@ -105,6 +105,15 @@ function formatRuleValue(key, value, format) {
 
 const GOLD_KARATS = [24, 21, 18, 14]
 
+/** "14:05" today, otherwise "28 Nov 14:05". */
+function formatUpdated(iso) {
+  const d = new Date(iso)
+  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  return d.toDateString() === new Date().toDateString()
+    ? `at ${time}`
+    : `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} ${time}`
+}
+
 function emptyExpense() {
   return {
     id: newId(),
@@ -326,6 +335,13 @@ function App() {
   // Today's EGP per $1 from the currency API; used for everything not yet paid.
   const liveRate = useLivePrices(Number(settings.usdToEgp) || DEFAULT_SETTINGS.usdToEgp)
   const rate = liveRate.rate
+  // Feedback after pressing "Update prices"; cleared after a few seconds.
+  const [priceNote, setPriceNote] = useState(null)
+  const updatePrices = async () => {
+    const ok = await liveRate.refresh()
+    setPriceNote(ok ? { ok: true, text: 'Prices updated' } : { ok: false, text: "Couldn't reach eDahab. Kept the last prices" })
+    setTimeout(() => setPriceNote(null), 4000)
+  }
   // Gold value: grams × eDahab's headline (sell) price per gram for your karat.
   const goldPerGram = liveRate.gold?.[settings.goldKarat]?.sell ?? null
   const goldEgp = goldPerGram ? (Number(settings.goldGrams) || 0) * goldPerGram : null
@@ -530,6 +546,33 @@ function App() {
           ) : (
             <p className="hero-goal">Set a savings goal under “Starting position &amp; rules”.</p>
           )}
+          <div className="price-bar">
+            <div className="price-values">
+              <span title={`Dollar rate (${liveRate.source ?? 'default'})`}>💵 {rate} EGP</span>
+              <span title={`Gold ${settings.goldKarat}k per gram (eDahab)`}>
+                🪙 {goldPerGram ? `${formatMoney(goldPerGram, 'EGP')}/g` : '—'}
+              </span>
+              <small>
+                {priceNote
+                  ? priceNote.text
+                  : liveRate.updatedAt
+                    ? `Updated ${formatUpdated(liveRate.updatedAt)}`
+                    : 'Not updated yet'}
+              </small>
+            </div>
+            <button
+              type="button"
+              className={`price-refresh${priceNote && !priceNote.ok ? ' failed' : ''}`}
+              onClick={updatePrices}
+              disabled={liveRate.loading}
+              aria-live="polite"
+            >
+              <span className={liveRate.loading ? 'spin' : ''} aria-hidden="true">
+                ↻
+              </span>
+              {liveRate.loading ? 'Updating…' : 'Update prices'}
+            </button>
+          </div>
         </aside>
       </header>
 
@@ -587,20 +630,6 @@ function App() {
                       ) : (
                         formatRuleValue(key, key === 'usdToEgp' ? rate : settings[key], format)
                       )}
-                      {key === 'usdToEgp' && !editingSettings ? (
-                        <small className="rate-date">
-                          {liveRate.date
-                            ? ` · rate of ${liveRate.date} (${liveRate.source ?? 'live'})${liveRate.status === 'cached' ? ', last saved' : ''}`
-                            : ' · default (live rate unavailable)'}
-                        </small>
-                      ) : null}
-                      {key === 'goldGrams' && !editingSettings ? (
-                        <small className="rate-date">
-                          {goldPerGram
-                            ? ` × ${formatMoney(goldPerGram, 'EGP')} (${settings.goldKarat}k, eDahab${liveRate.date ? ` ${liveRate.date}` : ''}) = ${formatMoney(goldEgp, 'EGP')} ≈ ${formatMoney(projection.goldUsd, 'USD')}`
-                            : ` · no gold price yet, using ${formatMoney(Number(settings.goldValueUsd) || 0, 'USD')}`}
-                        </small>
-                      ) : null}
                     </dd>
                   </div>
                 ))}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 /** Gold and dollar prices from eDahab, read through our own server (api/prices.js). */
 const PRICES_URL = '/api/prices'
@@ -18,13 +18,22 @@ function readCache() {
   }
 }
 
-/** { usdToEgp, gold: { 24: { buy, sell }, … }, date } from eDahab, or null. */
-async function fetchEdahab() {
+/**
+ * { usdToEgp, gold: { 24: { buy, sell }, … }, date, updatedAt } from eDahab, or null.
+ * `fresh` skips the server's 15-minute cache (a unique URL), for the Update button.
+ */
+async function fetchEdahab(fresh) {
   try {
-    const res = await fetch(PRICES_URL, { signal: AbortSignal.timeout(12000) })
+    const url = fresh ? `${PRICES_URL}?fresh=${Date.now()}` : PRICES_URL
+    const res = await fetch(url, { cache: fresh ? 'no-store' : 'default', signal: AbortSignal.timeout(12000) })
     if (!res.ok) return null
     const data = await res.json()
-    return { usdToEgp: Number(data.usdToEgp) || null, gold: data.gold ?? {}, date: data.fetchedAt?.slice(0, 10) }
+    return {
+      usdToEgp: Number(data.usdToEgp) || null,
+      gold: data.gold ?? {},
+      date: data.fetchedAt?.slice(0, 10),
+      updatedAt: data.fetchedAt,
+    }
   } catch {
     return null
   }
@@ -45,56 +54,69 @@ async function fetchCurrencyApi() {
   return null
 }
 
-async function fetchPrices() {
-  const edahab = await fetchEdahab()
+async function fetchPrices(fresh) {
+  const edahab = await fetchEdahab(fresh)
   const gold = edahab && Object.keys(edahab.gold).length ? edahab.gold : null
+  const updatedAt = edahab?.updatedAt ?? new Date().toISOString()
   if (edahab?.usdToEgp) {
-    return { rate: edahab.usdToEgp, date: edahab.date, source: 'eDahab', gold }
+    return { rate: edahab.usdToEgp, date: edahab.date, source: 'eDahab', gold, updatedAt }
   }
   const backup = await fetchCurrencyApi()
   if (!backup && !gold) return null
   return backup
-    ? { ...backup, source: 'currency API', gold }
-    : { rate: null, date: edahab.date, source: 'eDahab', gold }
+    ? { ...backup, source: 'currency API', gold, updatedAt }
+    : { rate: null, date: edahab.date, source: 'eDahab', gold, updatedAt }
 }
 
 /**
  * Today's EGP per $1 and gold prices (EGP per gram, by karat). Starts from the last
  * fetched prices (or the fallback rate), then updates once the sources answer.
- * Returns { rate, date, source, gold, status: 'live' | 'cached' | 'fallback' }.
+ * Returns { rate, date, source, gold, updatedAt, status: 'live' | 'cached' | 'fallback',
+ * loading, refresh }. `refresh()` fetches fresh prices and resolves to true on success.
  */
 export function useLivePrices(fallbackRate) {
   const [state, setState] = useState(() => {
     const cached = readCache()
     return cached
       ? { ...cached, status: 'cached' }
-      : { rate: fallbackRate, date: null, source: null, gold: null, status: 'fallback' }
+      : { rate: fallbackRate, date: null, source: null, gold: null, updatedAt: null, status: 'fallback' }
   })
+  const [loading, setLoading] = useState(false)
 
-  useEffect(() => {
-    let cancelled = false
-    fetchPrices().then((live) => {
-      if (cancelled || !live) return
-      setState((prev) => {
-        // Keep the last known value for anything this fetch couldn't get.
-        const next = {
-          ...live,
-          rate: live.rate ?? prev.rate,
-          gold: live.gold ?? prev.gold,
-          status: 'live',
-        }
-        try {
-          localStorage.setItem(CACHE_KEY, JSON.stringify({ ...next, status: undefined }))
-        } catch {
-          // the prices are still used for this visit
-        }
-        return next
-      })
+  /** Saves fetched prices, keeping the last known value for anything this fetch missed. */
+  const apply = useCallback((live) => {
+    setState((prev) => {
+      const next = {
+        ...live,
+        rate: live.rate ?? prev.rate,
+        gold: live.gold ?? prev.gold,
+        status: 'live',
+      }
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ ...next, status: undefined }))
+      } catch {
+        // the prices are still used for this visit
+      }
+      return next
     })
-    return () => {
-      cancelled = true
-    }
   }, [])
 
-  return state
+  // On page open: a quiet load (the server may answer from its 15-minute cache).
+  useEffect(() => {
+    fetchPrices(false).then((live) => {
+      if (live) apply(live)
+    })
+  }, [apply])
+
+  // The Update button: fresh prices from eDahab, with a spinner while it loads.
+  const refresh = useCallback(async () => {
+    setLoading(true)
+    const live = await fetchPrices(true)
+    setLoading(false)
+    if (!live) return false
+    apply(live)
+    return true
+  }, [apply])
+
+  return { ...state, loading, refresh }
 }

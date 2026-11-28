@@ -2147,12 +2147,6 @@ th.num {
   }
 }
 
-.rate-date {
-  font-size: 0.72rem;
-  font-weight: 400;
-  color: #94a3b8;
-}
-
 .settings-toggle {
   padding: 0.25rem 0.7rem;
   font-size: 0.78rem;
@@ -2240,4 +2234,75 @@ th.num {
 .fc-table tr.needs-actual .fc-actual-input {
   border-color: #f59e0b;
   box-shadow: 0 0 0 2px #fde68a;
+}
+
+/* Live prices + "Update prices" button in the summary card */
+.price-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid rgba(248, 250, 252, 0.15);
+}
+
+.price-values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  font-size: 0.85rem;
+  color: #e2e8f0;
+}
+
+.price-values small {
+  flex-basis: 100%;
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+
+.price-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid rgba(248, 250, 252, 0.25);
+  border-radius: 999px;
+  background: rgba(248, 250, 252, 0.08);
+  color: #f8fafc;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: background 0.15s;
+}
+
+.price-refresh:hover:not(:disabled) {
+  background: rgba(248, 250, 252, 0.18);
+}
+
+.price-refresh:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.price-refresh.failed {
+  border-color: #fdba74;
+}
+
+.price-refresh .spin {
+  display: inline-block;
+  animation: price-spin 0.8s linear infinite;
+}
+
+@keyframes price-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .price-refresh .spin {
+    animation: none;
+  }
 }
