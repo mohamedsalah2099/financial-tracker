@@ -1,0 +1,9 @@
+{
+  "appId": "com.mohamedsalah.financetracker",
+  "appName": "Finance Tracker",
+  "webDir": "dist",
+  "server": {
+    "url": "https://ms-finance-tracker.vercel.app",
+    "androidScheme": "https"
+  }
+}

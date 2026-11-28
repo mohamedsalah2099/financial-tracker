@@ -11,6 +11,7 @@ import {
 } from './lib/finance.js'
 import { useLivePrices } from './lib/rate.js'
 import { persist } from './lib/db.js'
+import ConfirmDialog from './ConfirmDialog.jsx'
 import Forecast from './Forecast.jsx'
 import PurchasePlanner from './PurchasePlanner.jsx'
 import { logout } from './Login.jsx'
@@ -208,6 +209,7 @@ function App() {
   const [editingSettings, setEditingSettings] = useState(false)
   const [editingExpenseId, setEditingExpenseId] = useState(null)
   const [editingIncomeId, setEditingIncomeId] = useState(null)
+  const [confirmingReset, setConfirmingReset] = useState(false)
 
   useEffect(() => {
     persist(STORAGE_KEY, { expenses })
@@ -480,8 +482,11 @@ function App() {
     if (id === editingExpenseId) cancelEditExpense()
   }
 
+  // Runs only after the user confirms in the popup.
   const resetExpenses = () => {
     setExpenses(DEFAULT_EXPENSES)
+    cancelEditExpense()
+    setConfirmingReset(false)
   }
 
   return (
@@ -493,7 +498,17 @@ function App() {
             {daysToWedding > 0 ? (
               <span className="countdown">💍 {daysToWedding} days to go</span>
             ) : null}
-            <button type="button" className="logout-link" onClick={logout}>
+            <button type="button" className="logout-btn" onClick={logout} title="Log out">
+              <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                <path
+                  d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
               Log out
             </button>
           </p>
@@ -1191,9 +1206,19 @@ function App() {
                 </button>
               ) : null}
             </form>
-            <button type="button" className="ghost" onClick={resetExpenses}>
+            <button type="button" className="ghost" onClick={() => setConfirmingReset(true)}>
               Reset default expenses
             </button>
+            <ConfirmDialog
+              open={confirmingReset}
+              title="Reset expenses?"
+              message={`This deletes all ${expenses.length} expense${
+                expenses.length === 1 ? '' : 's'
+              } and brings back the ${DEFAULT_EXPENSES.length} default ones. This can't be undone.`}
+              confirmLabel="Reset expenses"
+              onConfirm={resetExpenses}
+              onCancel={() => setConfirmingReset(false)}
+            />
           </section>
         </aside>
 

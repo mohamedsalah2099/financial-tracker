@@ -1828,19 +1828,33 @@ th.num {
   font-size: 0.9rem;
 }
 
-.logout-link {
+.logout-btn {
   margin-left: auto;
-  padding: 0;
-  background: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.75rem 0.3rem 0.6rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #fff;
+  color: #475569;
   font-size: 0.72rem;
-  font-weight: 600;
-  color: #64748b;
-  text-decoration: none;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
 }
 
-.logout-link:hover {
-  color: #0f172a;
-  text-decoration: underline;
+.logout-btn:hover {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.logout-btn:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
 }
 
 .countdown {
@@ -2305,4 +2319,96 @@ th.num {
   .price-refresh .spin {
     animation: none;
   }
+}
+
+/* Confirmation popup (ConfirmDialog.jsx) */
+.confirm-dialog {
+  width: min(380px, calc(100% - 32px));
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: #fff;
+  color: #0f172a;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3);
+}
+
+.confirm-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+}
+
+.confirm-dialog[open] {
+  animation: confirm-in 0.16s ease-out;
+}
+
+@keyframes confirm-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirm-dialog[open] {
+    animation: none;
+  }
+}
+
+.confirm-body {
+  padding: 1.4rem 1.4rem 1.2rem;
+  text-align: center;
+}
+
+.confirm-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  margin-bottom: 0.6rem;
+  border-radius: 50%;
+  background: #fee2e2;
+  color: #dc2626;
+  font-size: 1.2rem;
+}
+
+.confirm-body h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.1rem;
+}
+
+.confirm-body p {
+  margin: 0 0 1.2rem;
+  color: #475569;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.confirm-actions button {
+  padding: 0.6rem 0.9rem;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.confirm-cancel {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.confirm-cancel:hover {
+  background: #e2e8f0;
+}
+
+.confirm-danger {
+  background: #dc2626;
+  color: #fff;
+}
+
+.confirm-danger:hover {
+  background: #b91c1c;
 }

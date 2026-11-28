@@ -28,3 +28,6 @@ data/db.json.tmp
 
 # Local data stays on this computer; the deployed site keeps its own (browser) data
 data/db.json
+
+# Built Android app
+*.apk
