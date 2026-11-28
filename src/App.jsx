@@ -232,7 +232,8 @@ function App() {
       if (value) setSettings((s) => ({ ...s, [key]: value }))
       return undefined
     }
-    return setSettings((s) => ({ ...s, [key]: value === '' ? '' : Number(value) }))
+    // Kept as typed (e.g. "54." mid-typing); every calculation reads it with Number().
+    return setSettings((s) => ({ ...s, [key]: value }))
   }
 
   const addDream = (event) => {
@@ -323,10 +324,10 @@ function App() {
   })
 
   // Today's EGP per $1 from the currency API; used for everything not yet paid.
-  const liveRate = useLivePrices(settings.usdToEgp)
+  const liveRate = useLivePrices(Number(settings.usdToEgp) || DEFAULT_SETTINGS.usdToEgp)
   const rate = liveRate.rate
-  // Gold value: grams × eDahab's buy price (what a shop pays you) for your karat.
-  const goldPerGram = liveRate.gold?.[settings.goldKarat]?.buy ?? null
+  // Gold value: grams × eDahab's headline (sell) price per gram for your karat.
+  const goldPerGram = liveRate.gold?.[settings.goldKarat]?.sell ?? null
   const goldEgp = goldPerGram ? (Number(settings.goldGrams) || 0) * goldPerGram : null
   // Without any gold price yet, fall back to the fixed USD value from the settings.
   const planSettings = useMemo(
@@ -535,7 +536,7 @@ function App() {
       <main className="layout">
         <div className="main-col">
           <div className="col-stack">
-            <section className="panel panel-locked">
+            <section className={`panel panel-locked${editingSettings ? ' is-editing' : ''}`}>
               <div className="panel-head">
                 <h2>Starting position &amp; rules</h2>
                 <button
@@ -596,7 +597,7 @@ function App() {
                       {key === 'goldGrams' && !editingSettings ? (
                         <small className="rate-date">
                           {goldPerGram
-                            ? ` × ${formatMoney(goldPerGram, 'EGP')} (${settings.goldKarat}k buy, eDahab${liveRate.date ? ` ${liveRate.date}` : ''}) = ${formatMoney(goldEgp, 'EGP')} ≈ ${formatMoney(projection.goldUsd, 'USD')}`
+                            ? ` × ${formatMoney(goldPerGram, 'EGP')} (${settings.goldKarat}k, eDahab${liveRate.date ? ` ${liveRate.date}` : ''}) = ${formatMoney(goldEgp, 'EGP')} ≈ ${formatMoney(projection.goldUsd, 'USD')}`
                             : ` · no gold price yet, using ${formatMoney(Number(settings.goldValueUsd) || 0, 'USD')}`}
                         </small>
                       ) : null}

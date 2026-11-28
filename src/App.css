@@ -108,12 +108,23 @@
   font-size: 1.05rem;
 }
 
+/* Settings panel: muted while viewing, fully clickable (the ✎ Edit button and its inputs). */
 .panel-locked {
-  opacity: 0.72;
   background: #f1f5f9;
   border-style: dashed;
-  pointer-events: none;
-  user-select: none;
+}
+
+.panel-locked .rules-grid {
+  opacity: 0.72;
+}
+
+.panel-locked.is-editing {
+  border-style: solid;
+  border-color: #93c5fd;
+}
+
+.panel-locked.is-editing .rules-grid {
+  opacity: 1;
 }
 
 .panel-active {

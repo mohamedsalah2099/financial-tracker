@@ -547,7 +547,7 @@ export const DEFAULT_SETTINGS = {
   weddingDate: '2027-07-02',
   openingUsd: 31000,
   nbkUsd: 5650,
-  /** Gold you hold, valued daily at eDahab's buy price for this karat. */
+  /** Gold you hold, valued daily at eDahab's headline (sell) price for this karat. */
   goldGrams: 20,
   goldKarat: 24,
   /** Used for the gold only while no gold price has ever been fetched. */
