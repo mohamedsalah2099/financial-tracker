@@ -31,3 +31,6 @@ data/db.json
 
 # Built Android app
 *.apk
+
+.vercel
+.env*
