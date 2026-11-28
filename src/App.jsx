@@ -9,7 +9,7 @@ import {
   parseDate,
   runProjection,
 } from './lib/finance.js'
-import { useLiveUsdToEgp } from './lib/rate.js'
+import { useLivePrices } from './lib/rate.js'
 import { persist } from './lib/db.js'
 import Forecast from './Forecast.jsx'
 import PurchasePlanner from './PurchasePlanner.jsx'
@@ -80,8 +80,9 @@ const RULE_FIELDS = [
   { key: 'usdToEgp', label: 'USD → EGP rate (live, for upcoming items)' },
   { key: 'openingUsd', label: 'Opening USD', format: 'USD' },
   { key: 'nbkUsd', label: 'NBK Bank account (USD)', format: 'USD' },
-  { key: 'goldReserveEgp', label: 'Gold reserve (EGP, not spent)', format: 'EGP' },
-  { key: 'goldValueUsd', label: 'Gold value (USD, used in totals)', format: 'USD' },
+  { key: 'goldGrams', label: 'Gold (not spent)', format: 'grams' },
+  { key: 'goldKarat', label: 'Gold karat', format: 'karat' },
+  { key: 'goldValueUsd', label: 'Gold value if prices are unavailable', format: 'USD' },
   { key: 'salaryBeforeIncrease', label: 'Salary until increase', format: 'USD' },
   { key: 'salaryAfterIncrease', label: 'Salary after increase', format: 'USD' },
   { key: 'salaryIncreaseDate', label: 'Increase effective from' },
@@ -97,8 +98,12 @@ function formatRuleValue(key, value, format) {
   if (format === 'bool') return value ? 'Yes' : 'No'
   if (format === 'USD') return formatMoney(Number(value), 'USD')
   if (format === 'EGP') return formatMoney(Number(value), 'EGP')
+  if (format === 'grams') return `${value} g`
+  if (format === 'karat') return `${value}k`
   return value
 }
+
+const GOLD_KARATS = [24, 21, 18, 14]
 
 function emptyExpense() {
   return {
@@ -318,22 +323,34 @@ function App() {
   })
 
   // Today's EGP per $1 from the currency API; used for everything not yet paid.
-  const liveRate = useLiveUsdToEgp(settings.usdToEgp)
+  const liveRate = useLivePrices(settings.usdToEgp)
   const rate = liveRate.rate
+  // Gold value: grams × eDahab's buy price (what a shop pays you) for your karat.
+  const goldPerGram = liveRate.gold?.[settings.goldKarat]?.buy ?? null
+  const goldEgp = goldPerGram ? (Number(settings.goldGrams) || 0) * goldPerGram : null
+  // Without any gold price yet, fall back to the fixed USD value from the settings.
+  const planSettings = useMemo(
+    () => ({
+      ...settings,
+      goldReserveEgp: goldEgp ?? 0,
+      goldValueUsd: goldEgp == null ? settings.goldValueUsd : 0,
+    }),
+    [settings, goldEgp],
+  )
   /** An item's rate: its own if paid (marked, or dated today or earlier), else the live rate. */
   const rateFor = (item) => itemRate(item, settings.usdToEgp, rate, today)
-  const liveSettings = useMemo(() => ({ ...settings, usdToEgp: rate }), [settings, rate])
+  const liveSettings = useMemo(() => ({ ...planSettings, usdToEgp: rate }), [planSettings, rate])
 
   const projection = useMemo(
     () =>
       runProjection(
-        { ...settings, liveUsdToEgp: rate, today },
+        { ...planSettings, liveUsdToEgp: rate, today },
         expenses,
-        settings.weddingDate,
+        planSettings.weddingDate,
         incomes,
         actuals,
       ),
-    [settings, expenses, incomes, actuals, rate, today],
+    [planSettings, expenses, incomes, actuals, rate, today],
   )
 
   // Savings goal: how far the wedding-day total is from it, and the extra per month to close it.
@@ -545,6 +562,18 @@ function App() {
                             checked={Boolean(settings[key])}
                             onChange={setSetting(key, format)}
                           />
+                        ) : format === 'karat' ? (
+                          <select
+                            className="rule-input"
+                            value={settings[key]}
+                            onChange={setSetting(key, format)}
+                          >
+                            {GOLD_KARATS.map((k) => (
+                              <option key={k} value={k}>
+                                {k}k
+                              </option>
+                            ))}
+                          </select>
                         ) : (
                           <input
                             className="rule-input"
@@ -560,8 +589,15 @@ function App() {
                       {key === 'usdToEgp' && !editingSettings ? (
                         <small className="rate-date">
                           {liveRate.date
-                            ? ` · rate of ${liveRate.date}${liveRate.status === 'cached' ? ' (last saved)' : ''}`
+                            ? ` · rate of ${liveRate.date} (${liveRate.source ?? 'live'})${liveRate.status === 'cached' ? ', last saved' : ''}`
                             : ' · default (live rate unavailable)'}
+                        </small>
+                      ) : null}
+                      {key === 'goldGrams' && !editingSettings ? (
+                        <small className="rate-date">
+                          {goldPerGram
+                            ? ` × ${formatMoney(goldPerGram, 'EGP')} (${settings.goldKarat}k buy, eDahab${liveRate.date ? ` ${liveRate.date}` : ''}) = ${formatMoney(goldEgp, 'EGP')} ≈ ${formatMoney(projection.goldUsd, 'USD')}`
+                            : ` · no gold price yet, using ${formatMoney(Number(settings.goldValueUsd) || 0, 'USD')}`}
                         </small>
                       ) : null}
                     </dd>
@@ -926,7 +962,7 @@ function App() {
               <span
                 className="rate-badge"
                 title={`Upcoming EGP expenses use today's live rate${
-                  liveRate.date ? ` (${liveRate.date})` : ' (offline: default rate)'
+                  liveRate.date ? ` (${liveRate.source}, ${liveRate.date})` : ' (offline: default rate)'
                 }; already-paid ones keep the rate they were paid at. Your gold reserve is never touched.`}
               >
                 {liveRate.status === 'fallback' ? 'Default' : 'Live'} USD price: {rate} EGP

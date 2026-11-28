@@ -546,8 +546,11 @@ export const DEFAULT_SETTINGS = {
   planStartDate: '2026-09-01',
   weddingDate: '2027-07-02',
   openingUsd: 31000,
-  nbkUsd: 650,
-  goldReserveEgp: 140000,
+  nbkUsd: 5650,
+  /** Gold you hold, valued daily at eDahab's buy price for this karat. */
+  goldGrams: 20,
+  goldKarat: 24,
+  /** Used for the gold only while no gold price has ever been fetched. */
   goldValueUsd: 7500,
   usdToEgp: 51,
   salaryBeforeIncrease: 4250,
