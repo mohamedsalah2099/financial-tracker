@@ -132,6 +132,7 @@ function hydrateFromBundle() {
 }
 
 /** Load data/db.json into localStorage. Call once before rendering. */
+/** Resolves true when the database answered (loaded or filled), false otherwise. */
 export async function hydrateFromFile() {
   let res
   try {
@@ -143,7 +144,7 @@ export async function hydrateFromFile() {
   // No file server here (static deploy): use the copy bundled at build time.
   if (!res || res.headers.get('X-Json-Db') !== '1') {
     hydrateFromBundle()
-    return
+    return false
   }
 
   if (res.status === 404) {
@@ -153,13 +154,13 @@ export async function hydrateFromFile() {
       // Fresh device: keep working locally and don't save, until a device
       // with real data has filled the database (then this one loads it).
       writeStorage(FRESH_KEY, true)
-      return
+      return false
     }
     fileAvailable = true
     await saveNow()
-    return
+    return true
   }
-  if (!res.ok) return
+  if (!res.ok) return false
 
   const db = await res.json().catch(() => null)
   if (db && typeof db === 'object') {
@@ -170,7 +171,21 @@ export async function hydrateFromFile() {
     } catch {
       // nothing to clean up
     }
+    return true
   }
+  return false
+}
+
+/**
+ * The Sync button: send any change still waiting to be saved, then load the
+ * latest data (so edits made on another device show up without a page reload).
+ */
+export async function syncNow() {
+  if (saveTimer) {
+    clearTimeout(saveTimer)
+    await saveNow()
+  }
+  return hydrateFromFile()
 }
 
 /** Save one table: localStorage now, the file shortly after. */

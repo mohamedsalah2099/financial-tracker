@@ -193,7 +193,14 @@ function exportLedgerCsv(ledger) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-function App() {
+const SYNC_LABELS = {
+  idle: 'Sync',
+  syncing: 'Syncing…',
+  done: 'Up to date',
+  failed: "Couldn't sync",
+}
+
+function App({ onSync, syncStatus = 'idle' }) {
   const [expenses, setExpenses] = useState(() => loadExpenses())
   const [draft, setDraft] = useState(emptyExpense)
   const [wishlist, setWishlist] = useState(() => loadList(WISHLIST_KEY))
@@ -498,6 +505,19 @@ function App() {
             {daysToWedding > 0 ? (
               <span className="countdown">💍 {daysToWedding} days to go</span>
             ) : null}
+            <button
+              type="button"
+              className={`sync-btn ${syncStatus}`}
+              onClick={onSync}
+              disabled={syncStatus === 'syncing'}
+              title="Save your changes, then load the latest data and prices"
+              aria-live="polite"
+            >
+              <span className={syncStatus === 'syncing' ? 'spin' : ''} aria-hidden="true">
+                {syncStatus === 'done' ? '✓' : syncStatus === 'failed' ? '!' : '↻'}
+              </span>
+              {SYNC_LABELS[syncStatus]}
+            </button>
             <button type="button" className="logout-btn" onClick={logout} title="Log out">
               <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
                 <path

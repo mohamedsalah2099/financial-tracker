@@ -1828,8 +1828,61 @@ th.num {
   font-size: 0.9rem;
 }
 
-.logout-btn {
+/* Header buttons: Sync, then Log out (sync-btn carries the push to the right edge) */
+.sync-btn {
   margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.75rem 0.3rem 0.6rem;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+.sync-btn:hover:not(:disabled) {
+  background: #dbeafe;
+}
+
+.sync-btn:disabled {
+  cursor: progress;
+}
+
+.sync-btn.done {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: #15803d;
+}
+
+.sync-btn.failed {
+  border-color: #fed7aa;
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+.sync-btn .spin {
+  display: inline-block;
+  animation: price-spin 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sync-btn .spin {
+    animation: none;
+  }
+}
+
+.sync-btn:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.logout-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
