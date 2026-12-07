@@ -72,7 +72,7 @@ async function fetchPrices(fresh) {
  * Today's EGP per $1 and gold prices (EGP per gram, by karat). Starts from the last
  * fetched prices (or the fallback rate), then updates once the sources answer.
  * Returns { rate, date, source, gold, updatedAt, status: 'live' | 'cached' | 'fallback',
- * loading, refresh }. `refresh()` fetches fresh prices and resolves to true on success.
+ * loading, refresh }. `refresh()` fetches fresh prices and resolves to true if the gold price was updated.
  */
 export function useLivePrices(fallbackRate) {
   const [state, setState] = useState(() => {
@@ -90,6 +90,8 @@ export function useLivePrices(fallbackRate) {
         ...live,
         rate: live.rate ?? prev.rate,
         gold: live.gold ?? prev.gold,
+        // Don't show an old gold price as just updated.
+        updatedAt: live.gold ? live.updatedAt : prev.updatedAt,
         status: 'live',
       }
       try {
@@ -115,7 +117,7 @@ export function useLivePrices(fallbackRate) {
     setLoading(false)
     if (!live) return false
     apply(live)
-    return true
+    return Boolean(live.gold)
   }, [apply])
 
   return { ...state, loading, refresh }

@@ -15,9 +15,10 @@ export function parseEdahab(html) {
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ')
 
-  // e.g. "الذهب عيار 24: بيع: 6634 جنيه شراء: 6611 جنيه" (karat: sell … buy …)
+  // A table row, sell then buy: "الذهب عيار 24 6,766 جنيه 6,743 جنيه". The labels are optional
+  // because the older layout had them: "الذهب عيار 24: بيع: 6634 جنيه شراء: 6611 جنيه".
   const gold = {}
-  for (const m of text.matchAll(/الذهب عيار\s*(\d+)\s*:?\s*بيع\s*:?\s*([\d,.]+)\s*جنيه\s*شراء\s*:?\s*([\d,.]+)/g)) {
+  for (const m of text.matchAll(/الذهب عيار\s*(\d+)\s*:?\s+(?:بيع\s*:?\s*)?([\d,.]+)\s*جنيه\s*(?:شراء\s*:?\s*)?([\d,.]+)\s*جنيه/g)) {
     const sell = toNumber(m[2])
     const buy = toNumber(m[3])
     if (sell > 0 && buy > 0) gold[m[1]] = { sell, buy }

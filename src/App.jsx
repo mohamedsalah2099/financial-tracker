@@ -348,7 +348,7 @@ function App({ onSync, syncStatus = 'idle' }) {
   const [priceNote, setPriceNote] = useState(null)
   const updatePrices = async () => {
     const ok = await liveRate.refresh()
-    setPriceNote(ok ? { ok: true, text: 'Prices updated' } : { ok: false, text: "Couldn't reach eDahab. Kept the last prices" })
+    setPriceNote(ok ? { ok: true, text: 'Prices updated' } : { ok: false, text: "Couldn't get the gold price from eDahab. Kept the last one" })
     setTimeout(() => setPriceNote(null), 4000)
   }
   // Gold value: grams × eDahab's headline (sell) price per gram for your karat.
